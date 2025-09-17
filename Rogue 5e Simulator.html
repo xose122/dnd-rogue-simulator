@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Combate - Rogue D&D 5e</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #764ba2;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #764ba2;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        input, select {
+            padding: 8px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stats-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #764ba2;
+        }
+
+        .stats-panel h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .combat-log {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .log-turn {
+            background: #e9ecef;
+            padding: 8px;
+            margin: 15px 0 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .log-crit {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        .log-bonus-action {
+            color: #ff6b6b;
+            font-weight: bold;
+            background: #ffe0e0;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        .log-damage {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .log-cp {
+            color: #007bff;
+            font-style: italic;
+        }
+
+        .comparison-box {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .damage-bar {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .damage-bar-label {
+            min-width: 150px;
+            font-weight: bold;
+        }
+
+        .damage-bar-fill {
+            height: 30px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 5px;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            font-weight: bold;
+        }
+
+        .damage-bar-fill.traditional {
+            background: linear-gradient(90deg, #6c757d, #495057);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚔️ Simulador de Combate Rogue D&D 5e</h1>
+
+        <div class="info-banner" id="scalingInfo">
+            <strong>📊 Escalado de Daño:</strong>
+            <span id="scalingText">Calculando...</span>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Nivel del Rogue:</label>
+                <input type="number" id="level" value="6" min="1" max="20">
+            </div>
+            <div class="control-group">
+                <label>AC del Objetivo:</label>
+                <input type="number" id="targetAC" value="15" min="10" max="30">
+            </div>
+            <div class="control-group">
+                <label>Bonus de Ataque:</label>
+                <input type="number" id="attackBonus" value="7" min="0" max="20">
+            </div>
+            <div class="control-group">
+                <label>Daño del Arma:</label>
+                <select id="weaponDamage">
+                    <option value="1d4">1d4</option>
+                    <option value="1d6" selected>1d6</option>
+                    <option value="1d8">1d8</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Modificador de Daño:</label>
+                <input type="number" id="damageBonus" value="4" min="0" max="10">
+            </div>
+            <div class="control-group">
+                <label>Ataques por Turno:</label>
+                <input type="number" id="attacksPerTurn" value="2" min="1" max="4">
+            </div>
+            <div class="control-group">
+                <label>Turnos de Combate:</label>
+                <input type="number" id="combatTurns" value="5" min="1" max="20">
+            </div>
+            <div class="control-group">
+                <label>Simulaciones:</label>
+                <input type="number" id="simulations" value="10000" min="1" max="50000">
+            </div>
+            <div class="control-group">
+                <label>Mostrar Log:</label>
+                <select id="showLog">
+                    <option value="yes">Sí (1 combate)</option>
+                    <option value="no">No (solo stats)</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button onclick="runSimulation()">🎲 Ejecutar Simulación</button>
+            </div>
+        </div>
+
+        <div class="stats-container">
+            <div class="stats-panel">
+                <h3>📊 Estadísticas Combo Rogue</h3>
+                <div class="stat-row">
+                    <span>DPR (Daño por Ronda):</span>
+                    <span id="comboDPR">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Daño Total Promedio:</span>
+                    <span id="comboTotal">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Tasa de Impacto:</span>
+                    <span id="comboHitRate">0%</span>
+                </div>
+                <div class="stat-row">
+                    <span>Tasa de Crítico:</span>
+                    <span id="comboCritRate">0%</span>
+                </div>
+                <div class="stat-row">
+                    <span>Eviscerates Promedio:</span>
+                    <span id="comboEvis">0</span>
+                </div>
+            </div>
+
+            <div class="stats-panel">
+                <h3>🎯 Estadísticas True Strike Rogue</h3>
+                <div class="stat-row">
+                    <span>DPR (Daño por Ronda):</span>
+                    <span id="tsDPR">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Daño Total Promedio:</span>
+                    <span id="tsTotal">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Sneak Attack:</span>
+                    <span id="tsSneakDice">0d6</span>
+                </div>
+                <div class="stat-row">
+                    <span>True Strike Bonus:</span>
+                    <span id="tsTrueDice">0d8</span>
+                </div>
+                <div class="stat-row">
+                    <span>Tasa de Impacto:</span>
+                    <span id="tsHitRate">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-box">
+            <h3>📈 Comparación de Daño</h3>
+            <div class="damage-bar">
+                <div class="damage-bar-label">Combo Rogue:</div>
+                <div class="damage-bar-fill" id="comboBar" style="width: 200px;">0</div>
+            </div>
+            <div class="damage-bar">
+                <div class="damage-bar-label">True Strike:</div>
+                <div class="damage-bar-fill traditional" id="tsBar" style="width: 200px;">0</div>
+            </div>
+            <div style="margin-top: 15px; font-weight: bold;" id="comparison">Calculando...</div>
+        </div>
+
+        <div>
+            <h3>📜 Log de Combate</h3>
+            <div class="combat-log" id="combatLog">
+                Ejecuta una simulación para ver el log...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function rollD20() {
+            return Math.floor(Math.random() * 20) + 1;
+        }
+
+        function rollDice(num, sides) {
+            let total = 0;
+            for (let i = 0; i < num; i++) {
+                total += Math.floor(Math.random() * sides) + 1;
+            }
+            return total;
+        }
+
+        function getProficiencyBonus(level) {
+            return Math.ceil(level / 4) + 1;
+        }
+
+        // Función para obtener el escalado de finishers según el nivel
+        function getFinisherScaling(level) {
+            if (level >= 17) {
+                return {
+                    evisceratePerCP: 2,
+                    eviscerateSize: 8,
+                    ruptureDice: 3,
+                    ruptureSize: 8,
+                    description: "Nivel 17+: Eviscerate 2d8/CP, Rupture 3d8"
+                };
+            } else if (level >= 11) {
+                return {
+                    evisceratePerCP: 2,
+                    eviscerateSize: 6,
+                    ruptureDice: 3,
+                    ruptureSize: 6,
+                    description: "Nivel 11-16: Eviscerate 2d6/CP, Rupture 3d6"
+                };
+            } else {
+                return {
+                    evisceratePerCP: 1,
+                    eviscerateSize: 6,
+                    ruptureDice: 2,
+                    ruptureSize: 6,
+                    description: "Nivel 1-10: Eviscerate 1d6/CP, Rupture 2d6"
+                };
+            }
+        }
+
+        class ComboRogue {
+            constructor(config) {
+                this.level = config.level;
+                this.targetAC = config.targetAC;
+                this.attackBonus = config.attackBonus;
+                this.damageBonus = config.damageBonus;
+                this.attacksPerTurn = config.attacksPerTurn;
+                this.combatTurns = config.combatTurns;
+                
+                const [numDice, diceSides] = config.weaponDamage.split('d').map(Number);
+                this.weaponDice = numDice;
+                this.weaponSides = diceSides;
+                
+                this.startingCP = getProficiencyBonus(this.level);
+                this.scaling = getFinisherScaling(this.level);
+                
+                this.reset();
+            }
+
+            reset() {
+                this.cp = this.startingCP;
+                this.sliceAndDice = 0;
+                this.rupture = 0;
+                this.totalDamage = 0;
+                this.hits = 0;
+                this.crits = 0;
+                this.attacks = 0;
+                this.eviscerates = 0;
+                this.log = [];
+            }
+
+            canUseSliceAndDice() {
+                return this.level >= 5 && this.sliceAndDice === 0 && this.cp > 0;
+            }
+
+            canUseRupture() {
+                return this.level >= 5 && this.rupture === 0 && this.cp > 0;
+            }
+
+            hasAdvantage() {
+                return this.level >= 5 && this.sliceAndDice > 0;
+            }
+
+            makeAttack() {
+                let roll = rollD20();
+                let advantage = this.hasAdvantage();
+                
+                if (advantage) {
+                    const roll2 = rollD20();
+                    roll = Math.max(roll, roll2);
+                }
+                
+                const total = roll + this.attackBonus;
+                const critThreshold = advantage ? 19 : 20;
+                const isCrit = roll >= critThreshold;
+                const isHit = isCrit || total >= this.targetAC;
+                
+                return { isHit, isCrit, roll, total, advantage };
+            }
+
+            executeTurn(turnNumber) {
+                let turnDamage = 0;
+                let bonusActionUsed = false;
+                this.log.push(`<div class="log-turn">TURNO ${turnNumber} - CP: ${this.cp}/6, S&D: ${this.sliceAndDice}, Rupture: ${this.rupture}</div>`);
+                
+                // Rupture DoT al inicio del turno
+                if (this.rupture > 0) {
+                    const ruptureDamage = rollDice(this.scaling.ruptureDice, this.scaling.ruptureSize);
+                    turnDamage += ruptureDamage;
+                    const diceStr = `${this.scaling.ruptureDice}d${this.scaling.ruptureSize}`;
+                    this.log.push(`  → Rupture inflige ${ruptureDamage} de daño por sangrado [${diceStr}]\n`);
+                    this.rupture--;
+                }
+                
+                // Activar Slice & Dice si no está activo
+                if (this.canUseSliceAndDice()) {
+                    const cpSpent = this.cp;
+                    this.sliceAndDice = cpSpent;
+                    this.cp = 0;
+                    bonusActionUsed = true;
+                    this.log.push(`  → <span class="log-bonus-action">[BONUS ACTION]</span> Activa Slice & Dice por ${cpSpent} turnos (0 CP restantes)\n`);
+                }
+                
+                // Realizar ataques
+                let firstHitThisTurn = true;
+                
+                for (let i = 1; i <= this.attacksPerTurn; i++) {
+                    this.attacks++;
+                    const attack = this.makeAttack();
+                    
+                    if (!attack.isHit) {
+                        this.log.push(`  Ataque ${i}: Falla (${attack.roll}+${this.attackBonus}=${attack.total})\n`);
+                        continue;
+                    }
+                    
+                    this.hits++;
+                    if (attack.isCrit) this.crits++;
+                    
+                    // Daño base del arma
+                    const weaponDice = attack.isCrit ? this.weaponDice * 2 : this.weaponDice;
+                    let damage = rollDice(weaponDice, this.weaponSides) + this.damageBonus;
+                    
+                    // Determinar si usar finisher
+                    let finisherText = '';
+                    
+                    if (this.cp > 0 && !bonusActionUsed) {
+                        let useFinisher = false;
+                        let finisherType = '';
+                        
+                        // Prioridades de finisher
+                        if (attack.isCrit) {
+                            useFinisher = true;
+                            finisherType = 'eviscerate';
+                        } else if (this.canUseRupture()) {
+                            useFinisher = true;
+                            finisherType = 'rupture';
+                        } else if (firstHitThisTurn && this.cp > 0) {
+                            let potentialCPGain = 0;
+                            if (this.level >= 14) potentialCPGain = 3;
+                            else if (this.level >= 5) potentialCPGain = 2;
+                            else potentialCPGain = 1;
+                            
+                            if (this.cp + potentialCPGain > 6) {
+                                useFinisher = true;
+                                finisherType = 'eviscerate';
+                            }
+                        } else if (this.sliceAndDice <= 1) {
+                            useFinisher = true;
+                            finisherType = 'eviscerate';
+                        } else if (i === this.attacksPerTurn && this.cp >= 3) {
+                            useFinisher = true;
+                            finisherType = 'eviscerate';
+                        }
+                        
+                        if (useFinisher) {
+                            const cpUsed = this.cp;
+                            
+                            if (finisherType === 'eviscerate') {
+                                const totalDice = attack.isCrit ? 
+                                    cpUsed * this.scaling.evisceratePerCP * 2 : 
+                                    cpUsed * this.scaling.evisceratePerCP;
+                                const evisDamage = rollDice(totalDice, this.scaling.eviscerateSize);
+                                damage += evisDamage;
+                                this.eviscerates++;
+                                
+                                const diceStr = `${cpUsed}×${this.scaling.evisceratePerCP}d${this.scaling.eviscerateSize}${attack.isCrit ? '×2' : ''}`;
+                                finisherText = ` + <span class="log-damage">Eviscerate(${cpUsed}CP): ${evisDamage} [${diceStr}]</span> <span class="log-bonus-action">[BA]</span>`;
+                            } else if (finisherType === 'rupture') {
+                                const rupDamage = rollDice(this.scaling.ruptureDice, this.scaling.ruptureSize);
+                                damage += rupDamage;
+                                this.rupture = cpUsed;
+                                
+                                const diceStr = `${this.scaling.ruptureDice}d${this.scaling.ruptureSize}`;
+                                finisherText = ` + <span class="log-damage">Rupture(${cpUsed}CP): ${rupDamage} [${diceStr}] + DoT</span> <span class="log-bonus-action">[BA]</span>`;
+                            }
+                            
+                            this.cp = 0;
+                            bonusActionUsed = true;
+                        }
+                    }
+                    
+                    // Log del ataque
+                    const critText = attack.isCrit ? '<span class="log-crit">¡CRÍTICO!</span> ' : '';
+                    this.log.push(`  Ataque ${i}: ${critText}Impacta (${attack.roll}+${this.attackBonus}=${attack.total}) - Daño: ${damage}${finisherText}`);
+                    
+                    // Generar CP después del ataque
+                    let cpGained = 0;
+                    if (attack.isCrit) cpGained += 2;
+                    if (firstHitThisTurn) {
+                        if (this.level >= 14) cpGained += 3;
+                        else if (this.level >= 5) cpGained += 2;
+                        else cpGained += 1;
+                        firstHitThisTurn = false;
+                    }
+                    
+                    if (cpGained > 0) {
+                        const oldCP = this.cp;
+                        this.cp = Math.min(this.cp + cpGained, 6);
+                        this.log.push(`    <span class="log-cp">→ Genera ${cpGained} CP (${oldCP} → ${this.cp})</span>`);
+                    }
+                    
+                    this.log.push('\n');
+                    turnDamage += damage;
+                }
+                
+                // Reducir duración de S&D
+                if (this.sliceAndDice > 0) {
+                    this.sliceAndDice--;
+                }
+                
+                this.totalDamage += turnDamage;
+                this.log.push(`  <strong>Daño total del turno: ${turnDamage}</strong>\n`);
+                
+                return turnDamage;
+            }
+
+            runCombat() {
+                this.reset();
+                for (let turn = 1; turn <= this.combatTurns; turn++) {
+                    this.executeTurn(turn);
+                }
+                return {
+                    totalDamage: this.totalDamage,
+                    hits: this.hits,
+                    crits: this.crits,
+                    attacks: this.attacks,
+                    eviscerates: this.eviscerates,
+                    log: this.log
+                };
+            }
+        }
+
+        class TrueStrikeRogue {
+            constructor(config) {
+                this.level = config.level;
+                this.targetAC = config.targetAC;
+                this.attackBonus = config.attackBonus;
+                this.damageBonus = config.damageBonus;
+                this.combatTurns = config.combatTurns;
+                
+                const [numDice, diceSides] = config.weaponDamage.split('d').map(Number);
+                this.weaponDice = numDice;
+                this.weaponSides = diceSides;
+                
+                this.sneakDice = Math.ceil(this.level / 2);
+                
+                if (this.level >= 17) this.trueDice = 3;
+                else if (this.level >= 11) this.trueDice = 2;
+                else if (this.level >= 5) this.trueDice = 1;
+                else this.trueDice = 0;
+                
+                this.reset();
+            }
+
+            reset() {
+                this.totalDamage = 0;
+                this.hits = 0;
+                this.attacks = 0;
+            }
+
+            runCombat() {
+                this.reset();
+                
+                for (let turn = 1; turn <= this.combatTurns; turn++) {
+                    this.attacks++;
+                    
+                    const roll = Math.max(rollD20(), rollD20());
+                    const total = roll + this.attackBonus;
+                    const isCrit = roll === 20;
+                    const isHit = isCrit || total >= this.targetAC;
+                    
+                    if (isHit) {
+                        this.hits++;
+                        
+                        const weaponDice = isCrit ? this.weaponDice * 2 : this.weaponDice;
+                        let damage = rollDice(weaponDice, this.weaponSides) + this.damageBonus;
+                        
+                        if (this.trueDice > 0) {
+                            const trueDice = isCrit ? this.trueDice * 2 : this.trueDice;
+                            damage += rollDice(trueDice, 8);
+                        }
+                        
+                        const sneakDice = isCrit ? this.sneakDice * 2 : this.sneakDice;
+                        damage += rollDice(sneakDice, 6);
+                        
+                        this.totalDamage += damage;
+                    }
+                }
+                
+                return {
+                    totalDamage: this.totalDamage,
+                    hits: this.hits,
+                    attacks: this.attacks
+                };
+            }
+        }
+
+        function updateScalingInfo() {
+            const level = parseInt(document.getElementById('level').value);
+            const scaling = getFinisherScaling(level);
+            document.getElementById('scalingText').textContent = scaling.description;
+        }
+
+        function runSimulation() {
+            const config = {
+                level: parseInt(document.getElementById('level').value),
+                targetAC: parseInt(document.getElementById('targetAC').value),
+                attackBonus: parseInt(document.getElementById('attackBonus').value),
+                weaponDamage: document.getElementById('weaponDamage').value,
+                damageBonus: parseInt(document.getElementById('damageBonus').value),
+                attacksPerTurn: parseInt(document.getElementById('attacksPerTurn').value),
+                combatTurns: parseInt(document.getElementById('combatTurns').value),
+                simulations: parseInt(document.getElementById('simulations').value)
+            };
+            
+            updateScalingInfo();
+            
+            const showLog = document.getElementById('showLog').value === 'yes';
+            const iterations = showLog ? 1 : config.simulations;
+            
+            // Combo Rogue
+            const comboRogue = new ComboRogue(config);
+            let comboTotalDamage = 0;
+            let comboTotalHits = 0;
+            let comboTotalCrits = 0;
+            let comboTotalAttacks = 0;
+            let comboTotalEvis = 0;
+            let lastLog = [];
+            
+            for (let i = 0; i < iterations; i++) {
+                const result = comboRogue.runCombat();
+                comboTotalDamage += result.totalDamage;
+                comboTotalHits += result.hits;
+                comboTotalCrits += result.crits;
+                comboTotalAttacks += result.attacks;
+                comboTotalEvis += result.eviscerates;
+                if (showLog) lastLog = result.log;
+            }
+            
+            // True Strike Rogue
+            const tsRogue = new TrueStrikeRogue(config);
+            let tsTotalDamage = 0;
+            let tsTotalHits = 0;
+            let tsTotalAttacks = 0;
+            
+            for (let i = 0; i < iterations; i++) {
+                const result = tsRogue.runCombat();
+                tsTotalDamage += result.totalDamage;
+                tsTotalHits += result.hits;
+                tsTotalAttacks += result.attacks;
+            }
+            
+            // Calcular estadísticas
+            const comboDPR = (comboTotalDamage / iterations / config.combatTurns).toFixed(1);
+            const tsDPR = (tsTotalDamage / iterations / config.combatTurns).toFixed(1);
+            
+            // Actualizar UI
+            document.getElementById('comboDPR').textContent = comboDPR;
+            document.getElementById('comboTotal').textContent = (comboTotalDamage / iterations).toFixed(1);
+            document.getElementById('comboHitRate').textContent = ((comboTotalHits / comboTotalAttacks) * 100).toFixed(1) + '%';
+            document.getElementById('comboCritRate').textContent = ((comboTotalCrits / comboTotalHits) * 100).toFixed(1) + '%';
+            document.getElementById('comboEvis').textContent = (comboTotalEvis / iterations).toFixed(1);
+            
+            document.getElementById('tsDPR').textContent = tsDPR;
+            document.getElementById('tsTotal').textContent = (tsTotalDamage / iterations).toFixed(1);
+            document.getElementById('tsSneakDice').textContent = tsRogue.sneakDice + 'd6';
+            document.getElementById('tsTrueDice').textContent = tsRogue.trueDice + 'd8';
+            document.getElementById('tsHitRate').textContent = ((tsTotalHits / tsTotalAttacks) * 100).toFixed(1) + '%';
+            
+            // Barras de comparación
+            const maxDPR = Math.max(parseFloat(comboDPR), parseFloat(tsDPR));
+            document.getElementById('comboBar').style.width = (parseFloat(comboDPR) / maxDPR * 300) + 'px';
+            document.getElementById('comboBar').textContent = comboDPR + ' DPR';
+            document.getElementById('tsBar').style.width = (parseFloat(tsDPR) / maxDPR * 300) + 'px';
+            document.getElementById('tsBar').textContent = tsDPR + ' DPR';
+            
+            const diff = ((parseFloat(comboDPR) - parseFloat(tsDPR)) / parseFloat(tsDPR) * 100).toFixed(1);
+            const winner = parseFloat(comboDPR) > parseFloat(tsDPR) ? 'Combo Rogue' : 'True Strike Rogue';
+            document.getElementById('comparison').textContent = 
+                `${winner} hace ${Math.abs(diff)}% más daño`;
+            
+            // Log
+            if (showLog) {
+                document.getElementById('combatLog').innerHTML = lastLog.join('\n');
+            } else {
+                document.getElementById('combatLog').textContent = 
+                    `${iterations} simulaciones completadas. Activa "Mostrar Log" para ver detalles.`;
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('level').addEventListener('change', updateScalingInfo);
+        window.addEventListener('load', () => {
+            updateScalingInfo();
+            runSimulation();
+        });
+    </script>
+</body>
+</html>
